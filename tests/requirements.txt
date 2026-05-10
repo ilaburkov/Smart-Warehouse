@@ -1,0 +1,5 @@
+pytest==8.3.4
+cassandra-driver==3.29.2
+confluent-kafka[avro]==2.6.1
+fastavro==1.9.7
+requests==2.32.3
