@@ -131,7 +131,7 @@ def wait_for_kafka():
                 return
         except Exception:
             pass
-        log.warning("Kafka not ready (attempt %d)", attempt + 1)
+        log.warning(f"Kafka not ready (attempt {attempt + 1})")
         time.sleep(3)
     log.error("Could not connect to Kafka")
     sys.exit(1)
@@ -146,7 +146,7 @@ def wait_for_schema_registry():
                 return
         except Exception:
             pass
-        log.warning("Schema Registry not ready (attempt %d)", attempt + 1)
+        log.warning(f"Schema Registry not ready (attempt {attempt + 1})")
         time.sleep(3)
     log.error("Could not connect to Schema Registry")
     sys.exit(1)
@@ -171,20 +171,20 @@ def main():
             key=key_ser(key),
             value=serializer(event, SerializationContext(TOPIC, MessageField.VALUE)),
             on_delivery=lambda err, msg: (
-                log.error("Delivery failed: %s", err) if err
-                else log.info("Delivered to %s [%d] @ %d", msg.topic(), msg.partition(), msg.offset())
+                log.error(f"Delivery failed: {err}") if err
+                else log.info(f"Delivered to {msg.topic()} [{msg.partition()}] @ {msg.offset()}")
             ),
         )
 
     initial_count = random.randint(30, 50)
-    log.info("Generating %d initial products", initial_count)
+    log.info(f"Generating {initial_count} initial products")
     for _ in range(initial_count):
         sku = _next_product_id()
         known_products.append(sku)
         for zone in random.sample(ZONES, random.randint(1, 4)):
             send(_event("PRODUCT_RECEIVED", product_id=sku, zone_id=zone, quantity=random.randint(20, 500)))
     producer.flush()
-    log.info("Initial stock loaded: %d products", len(known_products))
+    log.info(f"Initial stock loaded: {len(known_products)} products")
 
     pending_orders = []
     generators = [

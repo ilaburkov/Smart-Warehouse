@@ -35,7 +35,7 @@ def wait_for_cassandra():
             log.info("Cassandra ready, keyspace and tables created")
             return cluster, session
         except Exception as e:
-            log.warning("Cassandra not ready (attempt %d): %s", attempt + 1, e)
+            log.warning(f"Cassandra not ready (attempt {attempt + 1}): {e}")
             time.sleep(5)
     log.error("Could not connect to Cassandra")
     sys.exit(1)
@@ -51,7 +51,7 @@ def wait_for_schema_registry():
                 return
         except Exception:
             pass
-        log.warning("Schema Registry not ready (attempt %d)", attempt + 1)
+        log.warning(f"Schema Registry not ready (attempt {attempt + 1})")
         time.sleep(3)
     log.error("Could not connect to Schema Registry")
     sys.exit(1)
@@ -68,7 +68,7 @@ def build_consumer():
         "enable.auto.commit": False,
     })
     consumer.subscribe([TOPIC])
-    log.info("Kafka consumer subscribed to %s (group=%s)", TOPIC, GROUP_ID)
+    log.info(f"Kafka consumer subscribed to {TOPIC} (group={GROUP_ID})")
     return consumer, avro_deserializer
 
 
@@ -87,7 +87,7 @@ def main():
             if msg.error():
                 if msg.error().code() == KafkaError._PARTITION_EOF:
                     continue
-                log.error("Kafka error: %s", msg.error())
+                log.error(f"Kafka error: {msg.error()}")
                 continue
 
             try:
@@ -96,7 +96,7 @@ def main():
                     SerializationContext(TOPIC, MessageField.VALUE),
                 )
             except Exception:
-                log.exception("Failed to deserialize message at offset %s", msg.offset())
+                log.exception(f"Failed to deserialize message at offset {msg.offset()}")
                 consumer.commit(message=msg)
                 continue
 
@@ -104,25 +104,16 @@ def main():
             event_type = event["event_type"]
 
             if processor.is_processed(event_id):
-                log.info(
-                    "Skipping duplicate event_id=%s type=%s offset=%s partition=%s",
-                    event_id, event_type, msg.offset(), msg.partition(),
-                )
+                log.info(f"Skipping duplicate event_id={event_id} type={event_type} offset={msg.offset()} partition={msg.partition()}")
                 consumer.commit(message=msg)
                 continue
 
             try:
                 processor.process(event)
                 consumer.commit(message=msg)
-                log.info(
-                    "Processed event_id=%s type=%s offset=%s partition=%s",
-                    event_id, event_type, msg.offset(), msg.partition(),
-                )
+                log.info(f"Processed event_id={event_id} type={event_type} offset={msg.offset()} partition={msg.partition()}")
             except Exception:
-                log.exception(
-                    "Failed to process event_id=%s type=%s offset=%s partition=%s",
-                    event_id, event_type, msg.offset(), msg.partition(),
-                )
+                log.exception(f"Failed to process event_id={event_id} type={event_type} offset={msg.offset()} partition={msg.partition()}")
 
     except KeyboardInterrupt:
         log.info("Shutting down")

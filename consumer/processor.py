@@ -80,7 +80,7 @@ class WarehouseProcessor:
         }.get(event["event_type"])
 
         if handler is None:
-            log.warning("Unknown event type: %s", event["event_type"])
+            log.warning(f"Unknown event type: {event['event_type']}")
             return
 
         handler(event)
@@ -160,7 +160,7 @@ class WarehouseProcessor:
         now = datetime.now(timezone.utc)
 
         if not self.session.execute(self.select_order, (order_id,)).one():
-            log.warning("ORDER_COMPLETED for unknown order %s", order_id)
+            log.warning(f"ORDER_COMPLETED for unknown order {order_id}")
             batch = BatchStatement()
             self._commit_batch(batch, event["event_id"])
             return
